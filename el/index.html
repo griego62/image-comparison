@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Σύγκριση συνόρων της Μέσης Ανατολής</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --panel: #1e293b;
+    --panel-border: #334155;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --accent: #f59e0b;
+    --accent-hover: #d97706;
+    --btn-bg: #334155;
+    --btn-hover: #475569;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 16px;
+    gap: 12px;
+  }
+
+  .panel {
+    width: 100%;
+    max-width: 960px;
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 12px;
+    padding: 14px 18px;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
+  }
+
+  .panel.hidden {
+    display: none;
+  }
+
+  .top-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .title-group h1 {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+
+  .title-group p {
+    margin: 4px 0 0;
+    font-size: 0.85rem;
+    color: var(--muted);
+  }
+
+  .lang-link {
+    display: inline-block;
+    margin-top: 6px;
+    font-size: 0.85rem;
+    color: var(--accent);
+  }
+
+  .btn-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  button {
+    background: var(--btn-bg);
+    color: var(--text);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 8px;
+    padding: 7px 12px;
+    font-size: 0.85rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.15s ease, transform 0.08s ease;
+  }
+
+  button:hover {
+    background: var(--btn-hover);
+  }
+
+  button:active {
+    transform: translateY(1px);
+  }
+
+  button.active {
+    background: var(--accent);
+    color: #0f172a;
+    font-weight: 600;
+  }
+
+  .restore-bar {
+    display: none;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 6px;
+    width: 100%;
+    max-width: 960px;
+  }
+
+  .restore-bar.visible {
+    display: flex;
+  }
+
+  .stage-shell {
+    position: relative;
+    width: 100%;
+    max-width: 960px;
+    aspect-ratio: 1200 / 880;
+    background: #ffffff;
+    border-radius: 10px;
+    overflow: hidden;
+    border: 1px solid var(--panel-border);
+    box-shadow: 0 14px 32px rgba(0, 0, 0, 0.45);
+  }
+
+  .stage-shell img {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: fill;
+    user-select: none;
+    -webkit-user-drag: none;
+  }
+
+  #baseMap {
+    z-index: 1;
+  }
+
+  #overlayMap {
+    z-index: 2;
+    transform-origin: 0 0;
+    opacity: 0.5;
+    pointer-events: none;
+  }
+
+  /* Focus mode: larger map, with only the opacity slider kept in reach. */
+  body.focus-mode .stage-shell,
+  body.focus-mode .restore-bar,
+  body.focus-mode #bottomPanel {
+    max-width: max(960px, calc((100vh - 160px) * 1200 / 880));
+  }
+
+  body.focus-mode #bottomPanel {
+    position: sticky;
+    bottom: 8px;
+    z-index: 10;
+  }
+
+  body.focus-mode .bottom-actions,
+  body.focus-mode .fine-tune {
+    display: none;
+  }
+
+  .controls-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .slider-row {
+    display: grid;
+    grid-template-columns: auto 1fr auto auto;
+    align-items: center;
+    gap: 12px;
+  }
+
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--accent);
+    cursor: pointer;
+    height: 6px;
+  }
+
+  .pct-badge {
+    min-width: 48px;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+    color: var(--accent);
+  }
+
+  .bottom-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .fine-tune {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--panel-border);
+    display: none;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 12px;
+    align-items: center;
+  }
+
+  .fine-tune.open {
+    display: grid;
+  }
+
+  .fine-control {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 0.8rem;
+    color: var(--muted);
+  }
+
+  .fine-control label {
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .fallback-note {
+    display: none;
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    background: rgba(15, 23, 42, 0.9);
+    color: #f8fafc;
+    padding: 24px;
+    text-align: center;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .fallback-note.show {
+    display: flex;
+  }
+</style>
+</head>
+<body>
+
+  <!-- Shown above the map when the top panel (and its buttons) is hidden -->
+  <div id="restoreBar" class="restore-bar" role="region" aria-label="Επαναφορά πλαισίων">
+    <button type="button" id="restoreTopBtn">Εμφάνιση επάνω πλαισίου</button>
+    <button type="button" id="restoreBottomBtn">Εμφάνιση κάτω πλαισίου</button>
+    <button type="button" id="restoreBothBtn" class="active">Εμφάνιση και των δύο</button>
+    <button type="button" id="exitFocusBtn" class="active">Έξοδος από εστίαση</button>
+  </div>
+
+  <!-- Upper Panel -->
+  <header id="topPanel" class="panel">
+    <div class="top-header">
+      <div class="title-group">
+        <h1>Σύγκριση συνόρων της Μέσης Ανατολής</h1>
+        <p>Τα σημερινά σύνορα (Πριν) και τα σύνορα που πρότεινε ο Ralph Peters το 2006, σε σχεδίαση κατά προσέγγιση (Μετά)</p>
+        <p>Ο χάρτης απεικονίζει μια πρόταση που δημοσιεύτηκε το 2006. Παρουσιάζεται μόνο για ενημέρωση και δεν αποτελεί υποστήριξή της.</p>
+        <a class="lang-link" href="../index.html" lang="en" hreflang="en">English</a>
+      </div>
+      <div class="btn-row">
+        <button type="button" id="toggleTopBtn">Απόκρυψη επάνω</button>
+        <button type="button" id="toggleBottomBtn">Απόκρυψη κάτω</button>
+        <button type="button" id="focusMapBtn">Εστίαση στον χάρτη</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Map Stage -->
+  <main id="stage" class="stage-shell" aria-label="Διαδραστικός χάρτης σύγκρισης">
+    <img id="baseMap" src="before.svg" alt="Σημερινά σύνορα της Μέσης Ανατολής (Πριν)" />
+    <img id="overlayMap" src="after.svg" alt="Προτεινόμενα σύνορα του Ralph Peters, 2006 (Μετά)" />
+    <div id="fallbackNote" class="fallback-note">
+      <strong>Δεν βρέθηκαν οι εικόνες των χαρτών</strong>
+      <span>Τοποθετήστε τα <code>before.svg</code> και <code>after.svg</code> στον ίδιο φάκελο με το <code>index.html</code>.</span>
+    </div>
+  </main>
+
+  <!-- Lower Control Panel -->
+  <section id="bottomPanel" class="panel" aria-label="Ρυθμίσεις διαφάνειας και εμφάνισης">
+    <div class="controls-grid">
+      <div class="slider-row">
+        <span>Πριν (0%)</span>
+        <input id="opacitySlider" type="range" min="0" max="100" value="50" aria-label="Ποσοστό αδιαφάνειας του χάρτη «Μετά»" />
+        <span>Μετά (100%)</span>
+        <span id="opacityValue" class="pct-badge">50%</span>
+      </div>
+
+      <div class="bottom-actions">
+        <div class="btn-row">
+          <button type="button" data-preset="0">0%</button>
+          <button type="button" data-preset="25">25%</button>
+          <button type="button" data-preset="50" class="active">50%</button>
+          <button type="button" data-preset="75">75%</button>
+          <button type="button" data-preset="100">100% (2006)</button>
+        </div>
+
+        <div class="btn-row">
+          <button type="button" id="autoFadeBtn">Αυτόματη εναλλαγή</button>
+          <button type="button" id="toggleAlignBtn">Στοίχιση</button>
+        </div>
+      </div>
+
+      <div id="fineTuneDrawer" class="fine-tune">
+        <div class="fine-control">
+          <label for="xOffsetSlider"><span>Μετατόπιση X</span><span id="xVal">0</span></label>
+          <input id="xOffsetSlider" type="range" min="-80" max="80" step="0.5" value="0" />
+        </div>
+        <div class="fine-control">
+          <label for="yOffsetSlider"><span>Μετατόπιση Y</span><span id="yVal">0</span></label>
+          <input id="yOffsetSlider" type="range" min="-80" max="80" step="0.5" value="0" />
+        </div>
+        <div class="fine-control">
+          <label for="scaleSlider"><span>Κλίμακα</span><span id="scaleVal">1.000</span></label>
+          <input id="scaleSlider" type="range" min="0.90" max="1.10" step="0.001" value="1.000" />
+        </div>
+        <div class="btn-row">
+          <button type="button" id="resetAlignBtn">Επαναφορά</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    const REF_WIDTH = 1200;
+    const REF_HEIGHT = 880;
+    const DEFAULT_X = 0;
+    const DEFAULT_Y = 0;
+    const DEFAULT_SCALE = 1.0;
+
+    const topPanel = document.getElementById("topPanel");
+    const bottomPanel = document.getElementById("bottomPanel");
+    const restoreBar = document.getElementById("restoreBar");
+
+    const toggleTopBtn = document.getElementById("toggleTopBtn");
+    const toggleBottomBtn = document.getElementById("toggleBottomBtn");
+    const focusMapBtn = document.getElementById("focusMapBtn");
+    const restoreTopBtn = document.getElementById("restoreTopBtn");
+    const restoreBottomBtn = document.getElementById("restoreBottomBtn");
+    const restoreBothBtn = document.getElementById("restoreBothBtn");
+    const exitFocusBtn = document.getElementById("exitFocusBtn");
+
+    const stage = document.getElementById("stage");
+    const baseMap = document.getElementById("baseMap");
+    const overlayMap = document.getElementById("overlayMap");
+    const fallbackNote = document.getElementById("fallbackNote");
+
+    const opacitySlider = document.getElementById("opacitySlider");
+    const opacityValue = document.getElementById("opacityValue");
+    const presetButtons = Array.from(document.querySelectorAll("[data-preset]"));
+    const autoFadeBtn = document.getElementById("autoFadeBtn");
+
+    const toggleAlignBtn = document.getElementById("toggleAlignBtn");
+    const fineTuneDrawer = document.getElementById("fineTuneDrawer");
+    const xOffsetSlider = document.getElementById("xOffsetSlider");
+    const yOffsetSlider = document.getElementById("yOffsetSlider");
+    const scaleSlider = document.getElementById("scaleSlider");
+    const xVal = document.getElementById("xVal");
+    const yVal = document.getElementById("yVal");
+    const scaleVal = document.getElementById("scaleVal");
+    const resetAlignBtn = document.getElementById("resetAlignBtn");
+
+    toggleAlignBtn.textContent = `Στοίχιση (${DEFAULT_X}, ${DEFAULT_Y})`;
+    resetAlignBtn.textContent = `Επαναφορά (${DEFAULT_X}, ${DEFAULT_Y})`;
+
+    let focusMode = false;
+    let topHidden = false;
+    let bottomHidden = false;
+    let xOffset = DEFAULT_X;
+    let yOffset = DEFAULT_Y;
+    let mapScale = DEFAULT_SCALE;
+
+    let autoFade = false;
+    let rafId = null;
+    let startTs = null;
+
+    function syncPanelButtons() {
+      document.body.classList.toggle("focus-mode", focusMode);
+      topPanel.classList.toggle("hidden", topHidden || focusMode);
+      bottomPanel.classList.toggle("hidden", bottomHidden && !focusMode);
+
+      toggleBottomBtn.textContent = bottomHidden ? "Εμφάνιση κάτω" : "Απόκρυψη κάτω";
+
+      const show = (btn, visible) => {
+        btn.style.display = visible ? "inline-block" : "none";
+      };
+      restoreBar.classList.toggle("visible", topHidden || focusMode);
+      show(restoreTopBtn, topHidden && !focusMode);
+      show(restoreBottomBtn, topHidden && bottomHidden && !focusMode);
+      show(restoreBothBtn, topHidden && bottomHidden && !focusMode);
+      show(exitFocusBtn, focusMode);
+
+      requestAnimationFrame(applyTransform);
+    }
+
+    function setTopHidden(hidden) {
+      topHidden = Boolean(hidden);
+      syncPanelButtons();
+    }
+
+    function setBottomHidden(hidden) {
+      bottomHidden = Boolean(hidden);
+      syncPanelButtons();
+    }
+
+    toggleTopBtn.addEventListener("click", () => setTopHidden(!topHidden));
+    toggleBottomBtn.addEventListener("click", () => setBottomHidden(!bottomHidden));
+
+    function setFocusMode(on) {
+      focusMode = on;
+      syncPanelButtons();
+      (on ? exitFocusBtn : focusMapBtn).focus();
+    }
+
+    focusMapBtn.addEventListener("click", () => setFocusMode(true));
+    exitFocusBtn.addEventListener("click", () => setFocusMode(false));
+
+    restoreTopBtn.addEventListener("click", () => setTopHidden(false));
+    restoreBottomBtn.addEventListener("click", () => setBottomHidden(false));
+    restoreBothBtn.addEventListener("click", () => {
+      topHidden = false;
+      bottomHidden = false;
+      syncPanelButtons();
+    });
+
+    function applyTransform() {
+      const width = stage.clientWidth || REF_WIDTH;
+      const height = stage.clientHeight || REF_HEIGHT;
+      const scaledX = (xOffset / REF_WIDTH) * width;
+      const scaledY = (yOffset / REF_HEIGHT) * height;
+      overlayMap.style.transform = `translate(${scaledX.toFixed(2)}px, ${scaledY.toFixed(2)}px) scale(${mapScale})`;
+      xVal.textContent = String(xOffset);
+      yVal.textContent = String(yOffset);
+      scaleVal.textContent = mapScale.toFixed(3);
+    }
+
+    function setOpacity(pct) {
+      const clamped = Math.max(0, Math.min(100, Number(pct)));
+      opacitySlider.value = String(clamped);
+      opacityValue.textContent = `${Math.round(clamped)}%`;
+      overlayMap.style.opacity = String(clamped / 100);
+
+      presetButtons.forEach((btn) => {
+        btn.classList.toggle("active", Number(btn.dataset.preset) === Math.round(clamped));
+      });
+    }
+
+    function stopAutoFade() {
+      autoFade = false;
+      autoFadeBtn.classList.remove("active");
+      autoFadeBtn.textContent = "Αυτόματη εναλλαγή";
+      if (rafId !== null) {
+        cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+      startTs = null;
+    }
+
+    function stepFade(ts) {
+      if (!autoFade) return;
+      if (startTs === null) {
+        // Start at the point in the cycle that matches the current opacity.
+        const phase = Math.acos(1 - Number(opacitySlider.value) / 50);
+        startTs = ts - (phase * 3 / Math.PI) * 1000;
+      }
+      const elapsedSec = (ts - startTs) / 1000;
+      const pct = 50 - 50 * Math.cos((elapsedSec * Math.PI) / 3);
+      setOpacity(pct);
+      rafId = requestAnimationFrame(stepFade);
+    }
+
+    autoFadeBtn.addEventListener("click", () => {
+      if (autoFade) {
+        stopAutoFade();
+      } else {
+        autoFade = true;
+        autoFadeBtn.classList.add("active");
+        autoFadeBtn.textContent = "Παύση εναλλαγής";
+        startTs = null;
+        rafId = requestAnimationFrame(stepFade);
+      }
+    });
+
+    opacitySlider.addEventListener("input", (e) => {
+      stopAutoFade();
+      setOpacity(e.target.value);
+    });
+
+    presetButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        stopAutoFade();
+        setOpacity(btn.dataset.preset);
+      });
+    });
+
+    toggleAlignBtn.addEventListener("click", () => {
+      const isOpen = fineTuneDrawer.classList.toggle("open");
+      toggleAlignBtn.classList.toggle("active", isOpen);
+    });
+
+    xOffsetSlider.addEventListener("input", (e) => {
+      xOffset = parseFloat(e.target.value);
+      applyTransform();
+    });
+
+    yOffsetSlider.addEventListener("input", (e) => {
+      yOffset = parseFloat(e.target.value);
+      applyTransform();
+    });
+
+    scaleSlider.addEventListener("input", (e) => {
+      mapScale = parseFloat(e.target.value);
+      applyTransform();
+    });
+
+    resetAlignBtn.addEventListener("click", () => {
+      xOffset = DEFAULT_X;
+      yOffset = DEFAULT_Y;
+      mapScale = DEFAULT_SCALE;
+      xOffsetSlider.value = String(DEFAULT_X);
+      yOffsetSlider.value = String(DEFAULT_Y);
+      scaleSlider.value = String(DEFAULT_SCALE);
+      applyTransform();
+    });
+
+    function checkImages() {
+      const missingBase = baseMap.complete && baseMap.naturalWidth === 0;
+      const missingOverlay = overlayMap.complete && overlayMap.naturalWidth === 0;
+      fallbackNote.classList.toggle("show", missingBase || missingOverlay);
+    }
+
+    baseMap.addEventListener("error", checkImages);
+    overlayMap.addEventListener("error", checkImages);
+    baseMap.addEventListener("load", checkImages);
+    overlayMap.addEventListener("load", checkImages);
+
+    window.addEventListener("resize", applyTransform);
+
+    setOpacity(50);
+    syncPanelButtons();
+    applyTransform();
+    checkImages();
+  </script>
+</body>
+</html>
