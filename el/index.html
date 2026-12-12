@@ -152,7 +152,7 @@
   #overlayMap {
     z-index: 2;
     transform-origin: 0 0;
-    opacity: 0.5;
+    opacity: 0;
     pointer-events: none;
   }
 
@@ -299,16 +299,16 @@
     <div class="controls-grid">
       <div class="slider-row">
         <span>Πριν (0%)</span>
-        <input id="opacitySlider" type="range" min="0" max="100" value="50" aria-label="Ποσοστό αδιαφάνειας του χάρτη «Μετά»" />
+        <input id="opacitySlider" type="range" min="0" max="100" value="0" aria-label="Ποσοστό αδιαφάνειας του χάρτη «Μετά»" />
         <span>Μετά (100%)</span>
-        <span id="opacityValue" class="pct-badge">50%</span>
+        <span id="opacityValue" class="pct-badge">0%</span>
       </div>
 
       <div class="bottom-actions">
         <div class="btn-row">
-          <button type="button" data-preset="0">0%</button>
+          <button type="button" data-preset="0" class="active">0%</button>
           <button type="button" data-preset="25">25%</button>
-          <button type="button" data-preset="50" class="active">50%</button>
+          <button type="button" data-preset="50">50%</button>
           <button type="button" data-preset="75">75%</button>
           <button type="button" data-preset="100">100% (2006)</button>
         </div>
@@ -559,7 +559,7 @@
 
     window.addEventListener("resize", applyTransform);
 
-    setOpacity(50);
+    setOpacity(0);
     syncPanelButtons();
     applyTransform();
     checkImages();
