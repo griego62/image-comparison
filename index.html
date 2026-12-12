@@ -389,6 +389,7 @@
     let mapScale = DEFAULT_SCALE;
 
     let autoFade = false;
+    let fadePaused = false;
     let rafId = null;
     let startTs = null;
 
@@ -465,6 +466,7 @@
 
     function stopAutoFade() {
       autoFade = false;
+      fadePaused = false;
       autoFadeBtn.classList.remove("active");
       autoFadeBtn.textContent = "Auto-Fade";
       if (rafId !== null) {
@@ -490,7 +492,10 @@
     autoFadeBtn.addEventListener("click", () => {
       if (autoFade) {
         stopAutoFade();
+        fadePaused = true;
       } else {
+        // Start from the "before" map, unless resuming after a pause.
+        if (!fadePaused) setOpacity(0);
         autoFade = true;
         autoFadeBtn.classList.add("active");
         autoFadeBtn.textContent = "Pause Fade";
